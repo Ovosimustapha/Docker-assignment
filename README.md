@@ -1,22 +1,33 @@
-# SnapLink — Python URL Shortener
+# SnapLink URL Shortener
 
-A Flask URL shortener with a visual browser interface and JSON API. No database is used; links are kept in a Python dictionary in memory.
+A lightweight, Flask URL shortener with a visual browser interface and JSON API. All links are stored in memory—no database required.
 
-## Build
+**Docker Hub:** [https://hub.docker.com/r/ovosi/url-shortener](https://hub.docker.com/r/ovosi/url-shortener)
+
+## Features
+
+* **Web UI (`GET`/`POST /`)** – Responsive form to shorten `http://` or `https://` URLs with optional custom aliases (4–32 characters: letters, numbers, `-`, `_`) and one-click copy.
+* **JSON API (`POST /api/shorten`)** – Programmatically shorten links by sending `{"url": "...", "custom_code": "..."}`. Returns `201` with `code`, `short_url`, and `original_url`.
+* **Redirects (`GET /<code>`)** – Resolves valid short codes with a `302` redirect (or `404` if not found).
+* **Health Check (`GET /health`)** – Returns `{"status": "ok"}`.
+
+## Build & Run
+
+### Using Docker Hub (Recommended)
 
 ```bash
-docker build -t url-shortener .
+docker pull ovosi/url-shortener:v1
+docker run -d -p 8080:8000 --name url-shortener ovosi/url-shortener:v1
 ```
 
-## Run
+### Build Locally
 
 ```bash
-docker run -d --name url-shortener -p 8080:8000 url-shortener
+docker build -t url-shortener:v1 .
+docker run -d -p 8080:8000 --name url-shortener url-shortener:v1
 ```
 
-Open `http://localhost:8080` in your browser. From another device on the same network, use the Docker host's LAN IP, such as `http://192.168.1.20:8080` (replace with your actual IP). Allow TCP port 8080 through the host firewall if needed.
-
-The app listens on port 8000 inside the container. Docker maps host port 8080 to it. Avoid host port 6000 because Firefox blocks that port.
+Once running, open **http://localhost:8080** in your browser.
 
 ## Use the interface
 
@@ -25,28 +36,14 @@ The app listens on port 8000 inside the container. Docker maps host port 8080 to
 3. Click **Shorten URL**.
 4. Click the generated link to test the redirect, or use **Copy link**.
 
-The app also offers `POST /api/shorten`:
+## Quick API Example
 
 ```bash
 curl -X POST http://localhost:8080/api/shorten \
   -H "Content-Type: application/json" \
-  -d '{"url":"https://www.example.com/a/long/path"}'
+  -d '{"url": "https://example.com/long/link", "custom_code": "my-link"}'
 ```
 
-Health check:
+## Note
 
-```bash
-curl http://localhost:8080/health
-```
-
-## Container commands
-
-```bash
-docker logs -f url-shortener
-docker stop url-shortener
-docker rm url-shortener
-```
-
-## Important limitation
-
-Short links exist only in application memory. They disappear when the container stops or restarts and are not shared across multiple app processes or replicas. This is suitable for demos and temporary use, not durable public hosting.
+Links are stored strictly in memory and are cleared whenever the container or application restarts.
